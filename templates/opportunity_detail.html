@@ -1,0 +1,194 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="detail-container">
+
+    <span class="type-badge">
+        {{ opportunity.get_opp_type_display }}
+    </span>
+
+
+    <h1>
+        {{ opportunity.title }}
+    </h1>
+
+
+    <div class="detail-grid">
+
+        <div class="detail-main">
+
+            <h2>
+                عن الفرصة
+            </h2>
+
+            <p>
+                {{ opportunity.description }}
+            </p>
+
+
+            {% if opportunity.provider %}
+
+            <div class="info-row">
+                <strong>
+                    الجهة:
+                </strong>
+
+                {{ opportunity.provider }}
+
+            </div>
+
+            {% endif %}
+
+
+            {% if opportunity.country %}
+
+            <div class="info-row">
+                <strong>
+                    الدولة:
+                </strong>
+
+                {{ opportunity.country }}
+
+            </div>
+
+            {% endif %}
+
+
+            {% if opportunity.target_major %}
+
+            <div class="info-row">
+                <strong>
+                    التخصصات:
+                </strong>
+
+                {{ opportunity.target_major }}
+
+            </div>
+
+            {% endif %}
+
+
+            {% if opportunity.min_gpa %}
+
+            <div class="info-row">
+                <strong>
+                    المعدل المطلوب:
+                </strong>
+
+                {{ opportunity.min_gpa }}
+
+            </div>
+
+            {% endif %}
+
+
+            {% if opportunity.required_language %}
+
+            <div class="info-row">
+                <strong>
+                    اللغة:
+                </strong>
+
+                {{ opportunity.required_language }}
+
+            </div>
+
+            {% endif %}
+
+
+            {% if opportunity.deadline %}
+
+            <div class="deadline-box">
+
+                ⏰ الموعد النهائي:
+                <strong>
+                    {{ opportunity.deadline }}
+                </strong>
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+
+        <div class="detail-actions">
+
+            {% if opportunity.application_link %}
+
+            <a
+                href="{{ opportunity.application_link }}"
+                target="_blank"
+                rel="noopener"
+                class="btn full">
+
+                التقديم الآن 🔗
+
+            </a>
+
+            {% endif %}
+
+
+            {% if opportunity.official_link %}
+
+            <a
+                href="{{ opportunity.official_link }}"
+                target="_blank"
+                rel="noopener"
+                class="btn secondary full">
+
+                المصدر الرسمي 🌐
+
+            </a>
+
+            {% endif %}
+
+
+            <button
+                onclick="shareOpportunity()"
+                class="btn share-btn full">
+
+                مشاركة الفرصة 📤
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+function shareOpportunity() {
+
+    const title =
+        "{{ opportunity.title|escapejs }}";
+
+    const url =
+        window.location.href;
+
+    if (navigator.share) {
+
+        navigator.share({
+            title: title,
+            text: "شاهد هذه الفرصة على FORSA AI",
+            url: url
+        });
+
+    } else {
+
+        navigator.clipboard.writeText(url);
+
+        alert("تم نسخ رابط الفرصة ✓");
+
+    }
+
+}
+
+</script>
+
+{% endblock %}

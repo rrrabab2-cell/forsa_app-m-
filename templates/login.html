@@ -1,0 +1,65 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="login-container">
+
+    <div class="login-icon">
+        🔐
+    </div>
+
+    <h1>
+        تسجيل الدخول
+    </h1>
+
+    <p>
+        الدخول إلى لوحة تحكم FORSA AI
+    </p>
+
+
+    {% if error %}
+
+    <div class="error">
+        {{ error }}
+    </div>
+
+    {% endif %}
+
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+
+        <input
+            type="text"
+            name="username"
+            class="form-input"
+            placeholder="اسم المستخدم"
+            required
+        >
+
+
+        <input
+            type="password"
+            name="password"
+            class="form-input"
+            placeholder="كلمة المرور"
+            required
+        >
+
+
+        <button
+            type="submit"
+            class="btn full">
+
+            دخول
+
+        </button>
+
+    </form>
+
+</div>
+
+{% endblock %}

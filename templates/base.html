@@ -1,0 +1,86 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        FORSA AI
+    </title>
+
+    <link rel="stylesheet"
+          href="/static/style.css">
+
+</head>
+
+<body>
+
+<nav class="navbar">
+
+    <div class="logo">
+        FORSA AI
+    </div>
+
+    <div class="nav-links">
+
+        <a href="{% url 'home' %}">
+            الرئيسية
+        </a>
+
+        <a href="{% url 'all_opportunities' %}">
+            الفرص
+        </a>
+
+        <a href="{% url 'profile' %}">
+            بيانات الطالب
+        </a>
+
+        <a href="{% url 'dashboard' %}">
+            لوحة التحكم
+        </a>
+
+    </div>
+
+</nav>
+
+
+<main class="page-content">
+
+    {% if messages %}
+
+        {% for message in messages %}
+
+            <div class="message">
+                {{ message }}
+            </div>
+
+        {% endfor %}
+
+    {% endif %}
+
+
+    {% block content %}
+
+    {% endblock %}
+
+</main>
+
+
+<footer class="footer">
+
+    <p>
+        © 2026 FORSA AI — منصة الفرص الذكية
+    </p>
+
+</footer>
+
+</body>
+
+</html>

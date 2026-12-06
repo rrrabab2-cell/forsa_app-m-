@@ -1,0 +1,35 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="max-width: 1000px; text-align: right;">
+    <h1 style="text-align: center; color: #1e293b;">الفرص المتاحة 🎓</h1>
+    <p style="text-align: center; color: #64748b;">تصفحي جميع المنح، الدورات، التدريبات، والتبادل الطلابي.</p>
+
+    <!-- أزرار الفلترة -->
+    <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 30px; flex-wrap: wrap;">
+        <a href="/opportunities/" class="btn" style="background: {% if not request.GET.type %}#b11a0a{% else %}#ccc{% endif %};">الكل</a>
+        <a href="/opportunities/?type=scholarship" class="btn" style="background: {% if request.GET.type == 'scholarship' %}#b11a0a{% else %}#ccc{% endif %};">منح دراسية</a>
+        <a href="/opportunities/?type=course" class="btn" style="background: {% if request.GET.type == 'course' %}#b11a0a{% else %}#ccc{% endif %};">دورات تدريبية</a>
+        <a href="/opportunities/?type=training" class="btn" style="background: {% if request.GET.type == 'training' %}#b11a0a{% else %}#ccc{% endif %};">تدريب عملي</a>
+        <a href="/opportunities/?type=exchange" class="btn" style="background: {% if request.GET.type == 'exchange' %}#b11a0a{% else %}#ccc{% endif %};">تبادل طلابي</a>
+    </div>
+
+    <!-- عرض الفرص -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+        {% for opp in opportunities %}
+            <div style="background: white; border-top: 5px solid #b11a0a; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+                <span style="background: #e0f2fe; color: #0369a1; padding: 5px 10px; border-radius: 20px; font-size: 0.8rem;">{{ opp.get_opp_type_display }}</span>
+                <h3 style="color: #1e293b; margin-top: 10px;">{{ opp.title }}</h3>
+                <p style="color: #64748b; font-size: 0.9rem;">{{ opp.description }}</p>
+                <p style="color: #b11a0a; font-weight: bold; font-size: 0.9rem;">آخر موعد: {{ opp.deadline|default:"غير محدد" }}</p>
+                <a href="/profile/" class="btn" style="display: block; text-align: center; margin-top: 15px;">اعرفي نسبة توافقك</a>
+            </div>
+        {% empty %}
+            <p style="text-align: center; width: 100%;">لا توجد فرص مضافة في هذا القسم حالياً.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+

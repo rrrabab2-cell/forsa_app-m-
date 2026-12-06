@@ -1,0 +1,133 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="form-container">
+
+    <div class="page-header">
+
+        <span class="badge">
+            SMART PROFILE
+        </span>
+
+        <h1>
+            أنشئ ملفك الذكي
+        </h1>
+
+        <p>
+            أدخل بياناتك حتى يستطيع FORSA AI العثور
+            على الفرص الأكثر توافقًا معك.
+        </p>
+
+    </div>
+
+
+    <form method="POST"
+          action="{% url 'results' %}">
+
+        {% csrf_token %}
+
+
+        <label>
+            الاسم
+        </label>
+
+        <input
+            type="text"
+            name="student_name"
+            class="form-input"
+            placeholder="أدخل اسمك"
+            required
+        >
+
+
+        <label>
+            التخصص
+        </label>
+
+        <input
+            type="text"
+            name="major"
+            class="form-input"
+            placeholder="مثال: نظم معلومات"
+            required
+        >
+
+
+        <label>
+            المعدل
+        </label>
+
+        <input
+            type="number"
+            name="gpa"
+            class="form-input"
+            min="0"
+            max="100"
+            step="0.1"
+            placeholder="مثال: 85"
+            required
+        >
+
+
+        <label>
+            اللغة
+        </label>
+
+        <input
+            type="text"
+            name="language"
+            class="form-input"
+            placeholder="مثال: English"
+        >
+
+
+        <label>
+            المستوى الدراسي
+        </label>
+
+        <select
+            name="level"
+            class="form-input">
+
+            <option value="">
+                اختر المستوى
+            </option>
+
+            <option value="first">
+                المستوى الأول
+            </option>
+
+            <option value="second">
+                المستوى الثاني
+            </option>
+
+            <option value="third">
+                المستوى الثالث
+            </option>
+
+            <option value="fourth">
+                المستوى الرابع
+            </option>
+
+            <option value="graduate">
+                خريج
+            </option>
+
+        </select>
+
+
+        <button
+            type="submit"
+            class="btn full">
+
+            اكتشف فرصي الذكية 🚀
+
+        </button>
+
+    </form>
+
+</div>
+
+{% endblock %}

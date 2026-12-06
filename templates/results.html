@@ -1,0 +1,41 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="max-width: 800px; text-align: right;">
+    <h1 style="color: #1e293b;">أهلاً بك يا {{ name }} 👋</h1>
+    <p style="color: #64748b;">بناءً على تخصصك في <strong>{{ major }}</strong>، هذه أفضل الفرص لك:</p>
+
+    <div style="margin-top: 30px;">
+        {% for opp in opportunities %}
+            <div style="background: white; border-right: 5px solid #b11a0a; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+                
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h3 style="color: #1e293b; margin: 0;">{{ opp.title }} 🎓</h3>
+                    <span style="background: #e0f2fe; color: #0369a1; padding: 8px 15px; border-radius: 20px; font-weight: bold; font-size: 1.1rem;">
+                        {{ opp.match }} توافق
+                    </span>
+                </div>
+                
+                <p style="color: #64748b; margin-top: 10px;">{{ opp.description }}</p>
+
+                <!-- تفسير النسبة -->
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 10px; margin-top: 15px;">
+                    <p style="margin: 0; font-weight: bold; color: #1e293b;">لماذا هذه الفرصة مناسبة لك؟</p>
+                    <ul style="margin: 10px 0 0; padding-right: 20px; font-size: 0.9rem; list-style: none;">
+                        {% for reason in opp.reasons %}
+                            <li style="color: #16a34a; margin-bottom: 5px;">✓ {{ reason }}</li>
+                        {% endfor %}
+                        {% for miss in opp.missing %}
+                            <li style="color: #d97706; margin-bottom: 5px;">⚠ {{ miss }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        {% empty %}
+            <p>لا توجد توصيات متاحة حالياً.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

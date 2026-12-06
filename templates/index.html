@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<section class="hero">
+
+    <div class="hero-text">
+
+        <span class="badge">
+            SMART OPPORTUNITIES PLATFORM
+        </span>
+
+        <h1>
+            اكتشف الفرصة المناسبة لك
+        </h1>
+
+        <p>
+            FORSA AI يحلل ملفك الأكاديمي ويقارن بياناتك
+            بالفرص المتاحة ليقترح لك الفرص الأكثر توافقًا.
+        </p>
+
+        <div class="hero-buttons">
+
+            <a href="{% url 'profile' %}"
+               class="btn">
+
+                ابدأ الآن 🎯
+
+            </a>
+
+            <a href="{% url 'all_opportunities' %}"
+               class="btn secondary">
+
+                استكشف الفرص
+
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <div class="hero-image">
+
+        <img src="/static/images/forsa-hero.png" alt="FORSA AI" class="hero-img">
+             alt="FORSA AI">
+
+    </div>
+
+</section>
+
+
+<section class="features">
+
+    <div class="feature-card">
+
+        <div class="icon">
+            🎯
+        </div>
+
+        <h3>
+            مطابقة ذكية
+        </h3>
+
+        <p>
+            احصل على نسبة توافق توضح مدى مناسبة كل فرصة لملفك.
+        </p>
+
+    </div>
+
+
+    <div class="feature-card">
+
+        <div class="icon">
+            🔎
+        </div>
+
+        <h3>
+            فرص متنوعة
+        </h3>
+
+        <p>
+            منح، دورات، تدريبات، تبادل طلابي ومسابقات.
+        </p>
+
+    </div>
+
+
+    <div class="feature-card">
+
+        <div class="icon">
+            🤖
+        </div>
+
+        <h3>
+            مساعد FORSA AI
+        </h3>
+
+        <p>
+            مساعد ذكي يساعدك على اكتشاف الفرص المناسبة.
+        </p>
+
+    </div>
+
+</section>
+
+
+<section class="section">
+
+    <div class="section-title">
+
+        <h2>
+            أحدث الفرص
+        </h2>
+
+        <a href="{% url 'all_opportunities' %}">
+            عرض الكل
+        </a>
+
+    </div>
+
+
+    <div class="cards">
+
+        {% for opportunity in opportunities %}
+
+        <div class="opportunity-card">
+
+            <span class="type-badge">
+                {{ opportunity.get_opp_type_display }}
+            </span>
+
+            <h3>
+                {{ opportunity.title }}
+            </h3>
+
+            <p>
+                {{ opportunity.description|truncatewords:20 }}
+            </p>
+
+            {% if opportunity.country %}
+
+            <p class="small-info">
+                🌍 {{ opportunity.country }}
+            </p>
+
+            {% endif %}
+
+            <a href="{% url 'opportunity_detail' opportunity.id %}"
+               class="btn small">
+
+                التفاصيل
+
+            </a>
+
+        </div>
+
+        {% empty %}
+
+        <div class="empty">
+            لا توجد فرص مضافة حاليًا.
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}
+
