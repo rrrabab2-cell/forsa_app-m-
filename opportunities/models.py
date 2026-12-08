@@ -13,6 +13,13 @@ class Opportunity(models.Model):
         ('volunteer', 'تطوع'),
     ]
 
+    TARGET_LEVELS = [
+        ('all', 'جميع المستويات'),
+        ('bachelor', 'بكالوريوس'),
+        ('master', 'ماجستير'),
+        ('phd', 'دكتوراه'),
+    ]
+
     title = models.CharField(
         max_length=200,
         verbose_name="اسم الفرصة"
@@ -59,6 +66,13 @@ class Opportunity(models.Model):
         verbose_name="اللغة المطلوبة",
         blank=True,
         null=True
+    )
+
+    target_level = models.CharField(
+        max_length=20,
+        choices=TARGET_LEVELS,
+        default='all',
+        verbose_name="المستوى الدراسي المطلوب"
     )
 
     deadline = models.DateField(
