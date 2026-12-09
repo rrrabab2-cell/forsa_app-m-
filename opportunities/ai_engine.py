@@ -2,6 +2,7 @@
 from .models import Opportunity
 
 
+# أوزان معايير المطابقة
 WEIGHTS = {
     "major": 0.40,
     "gpa": 0.30,
@@ -11,6 +12,7 @@ WEIGHTS = {
 
 
 def normalize_text(text):
+    """تنظيف النصوص لتسهيل المقارنة."""
     if not text:
         return ""
 
@@ -27,6 +29,8 @@ def normalize_text(text):
 
 
 def calculate_major_match(student_major, target_major):
+    """حساب مدى توافق التخصص الدراسي."""
+
     student = normalize_text(student_major)
     target = normalize_text(target_major)
 
@@ -50,8 +54,21 @@ def calculate_major_match(student_major, target_major):
             return 100
 
     related_groups = [
-        ["نظم معلومات", "تقنية معلومات", "علوم حاسوب", "حاسوب", "it", "information systems", "computer science"],
-        ["هندسة برمجيات", "برمجة", "software engineering", "programming"],
+        [
+            "نظم معلومات",
+            "تقنية معلومات",
+            "علوم حاسوب",
+            "حاسوب",
+            "it",
+            "information systems",
+            "computer science",
+        ],
+        [
+            "هندسة برمجيات",
+            "برمجة",
+            "software engineering",
+            "programming",
+        ],
         ["طب", "طب بشري", "medicine"],
         ["تمريض", "nursing"],
         ["ادارة اعمال", "ادارة", "business administration"],
@@ -61,9 +78,7 @@ def calculate_major_match(student_major, target_major):
         normalized_group = [normalize_text(item) for item in group]
 
         student_related = any(item in student for item in normalized_group)
-        target_related = any(
-            item in target for item in normalized_group
-        )
+        target_related = any(item in target for item in normalized_group)
 
         if student_related and target_related:
             return 100
@@ -72,6 +87,8 @@ def calculate_major_match(student_major, target_major):
 
 
 def calculate_gpa_match(student_gpa, min_gpa):
+    """حساب توافق المعدل مع الحد الأدنى المطلوب."""
+
     try:
         student_gpa = float(student_gpa or 0)
         min_gpa = float(min_gpa or 0)
@@ -88,6 +105,8 @@ def calculate_gpa_match(student_gpa, min_gpa):
 
 
 def calculate_language_match(student_lang, required_language):
+    """حساب توافق اللغة."""
+
     student = normalize_text(student_lang)
     required = normalize_text(required_language)
 
@@ -101,12 +120,12 @@ def calculate_language_match(student_lang, required_language):
         return 100
 
     student_languages = [
-        item.strip()
+        normalize_text(item.strip())
         for item in student.replace("،", ",").split(",")
     ]
 
     required_languages = [
-        item.strip()
+        normalize_text(item.strip())
         for item in required.replace("،", ",").split(",")
     ]
 
@@ -117,6 +136,8 @@ def calculate_language_match(student_lang, required_language):
 
 
 def calculate_level_match(student_level, target_level):
+    """حساب توافق المستوى الدراسي."""
+
     student = normalize_text(student_level)
     target = normalize_text(target_level or "all")
 
@@ -135,9 +156,12 @@ def get_recommendations(
     student_lang,
     student_level=""
 ):
-    recommendations = []
+    """حساب درجات المطابقة وترتيب الفرص."""
 
-    for opp in Opportunity.objects.all():
+    opportunities = Opportunity.objects.all()
+    results = []
+
+    for opp in opportunities:
 
         major_score = calculate_major_match(
             student_major,
@@ -154,6 +178,7 @@ def get_recommendations(
             opp.required_language
         )
 
+        # استخدام getattr لتجنب الخطأ إذا لم يضف الحقل للموديل بعد
         target_level = getattr(opp, "target_level", "all")
 
         level_score = calculate_level_match(
@@ -161,6 +186,7 @@ def get_recommendations(
             target_level
         )
 
+        # حساب النتيجة النهائية
         final_score = round(
             major_score * WEIGHTS["major"]
             + gpa_score * WEIGHTS["gpa"]
@@ -195,7 +221,7 @@ def get_recommendations(
         else:
             missing.append("المستوى الدراسي غير متوافق.")
 
-        recommendations.append({
+        results.append({
             "id": opp.id,
             "title": opp.title,
             "type": opp.get_opp_type_display(),
@@ -214,8 +240,10 @@ def get_recommendations(
             "missing": missing,
         })
 
-    return sorted(
-        recommendations,
+    # ترتيب الفرص من الأعلى توافقاً إلى الأقل
+    results.sort(
         key=lambda item: item["score_int"],
         reverse=True
     )
+
+    return results
