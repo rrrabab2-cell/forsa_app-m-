@@ -2,8 +2,15 @@
 from .models import Opportunity
 
 
+WEIGHTS = {
+    "major": 0.40,
+    "gpa": 0.30,
+    "language": 0.15,
+    "level": 0.15,
+}
+
+
 def normalize_text(text):
-    """تنظيف النص للمقارنة."""
     if not text:
         return ""
 
@@ -14,71 +21,112 @@ def normalize_text(text):
         .replace("أ", "ا")
         .replace("إ", "ا")
         .replace("آ", "ا")
+        .replace("ة", "ه")
+        .replace("ى", "ي")
     )
 
 
 def calculate_major_match(student_major, target_major):
-    """حساب توافق التخصص."""
+    student = normalize_text(student_major)
+    target = normalize_text(target_major)
 
-    student_major = normalize_text(student_major)
-    target_major = normalize_text(target_major)
-
-    if not student_major or not target_major:
+    if not student or not target:
         return 0
 
-    if "الكل" in target_major or "جميع" in target_major:
+    if target in ["all", "الكل", "جميع التخصصات", "كل التخصصات"]:
         return 100
 
-    if student_major in target_major:
+    target_parts = [
+        part.strip()
+        for part in target.replace("،", ",").split(",")
+        if part.strip()
+    ]
+
+    if student == target or student in target:
         return 100
 
-    # مقارنة الكلمات المشتركة
-    student_words = set(student_major.split())
-    target_words = set(target_major.replace(",", " ").split())
+    for part in target_parts:
+        if student == part or student in part or part in student:
+            return 100
 
-    common_words = student_words.intersection(target_words)
-
-    if common_words:
-        return 70
-
-    # بعض التخصصات القريبة
     related_groups = [
-        ["نظم معلومات", "تقنية معلومات", "علوم حاسوب", "حاسوب"],
-        ["هندسة برمجيات", "برمجة", "علوم حاسوب"],
-        ["ادارة اعمال", "ادارة", "اقتصاد"],
+        ["نظم معلومات", "تقنية معلومات", "علوم حاسوب", "حاسوب", "it", "information systems", "computer science"],
+        ["هندسة برمجيات", "برمجة", "software engineering", "programming"],
+        ["طب", "طب بشري", "medicine"],
+        ["تمريض", "nursing"],
+        ["ادارة اعمال", "ادارة", "business administration"],
     ]
 
     for group in related_groups:
-        normalized_group = [normalize_text(x) for x in group]
+        normalized_group = [normalize_text(item) for item in group]
 
-        if (
-            student_major in normalized_group
-            and any(item in target_major for item in normalized_group)
-        ):
-            return 60
+        student_related = any(item in student for item in normalized_group)
+        target_related = any(
+            item in target for item in normalized_group
+        )
+
+        if student_related and target_related:
+            return 100
 
     return 0
+
+
+def calculate_gpa_match(student_gpa, min_gpa):
+    try:
+        student_gpa = float(student_gpa or 0)
+        min_gpa = float(min_gpa or 0)
+    except (TypeError, ValueError):
+        return 0
+
+    if min_gpa <= 0:
+        return 100
+
+    if student_gpa >= min_gpa:
+        return 100
+
+    return max(0, min(100, (student_gpa / min_gpa) * 100))
 
 
 def calculate_language_match(student_lang, required_language):
-    """حساب توافق اللغة."""
+    student = normalize_text(student_lang)
+    required = normalize_text(required_language)
 
-    student_lang = normalize_text(student_lang)
-    required_language = normalize_text(required_language)
-
-    if not required_language or required_language in ["لا يوجد", "غير محدد"]:
+    if not required or required in ["لا يوجد", "غير محدد", "all"]:
         return 100
 
-    if not student_lang:
+    if not student:
         return 0
 
-    if student_lang in required_language:
+    if student == required or student in required or required in student:
         return 100
 
-    if required_language in student_lang:
+    student_languages = [
+        item.strip()
+        for item in student.replace("،", ",").split(",")
+    ]
+
+    required_languages = [
+        item.strip()
+        for item in required.replace("،", ",").split(",")
+    ]
+
+    if any(item in student_languages for item in required_languages):
         return 100
 
     return 0
+
+
+def calculate_level_match(student_level, target_level):
+    student = normalize_text(student_level)
+    target = normalize_text(target_level or "all")
+
+    if target in ["all", "جميع المستويات", "كل المستويات"]:
+        return 100
+
+    if not student:
+        return 0
+
+    return 100 if student == target else 0
 
 
 def get_recommendations(
@@ -87,117 +135,79 @@ def get_recommendations(
     student_lang,
     student_level=""
 ):
-    """
-    محرك المطابقة الذكية.
-
-    الأوزان:
-    التخصص 40%
-    المعدل 30%
-    اللغة 15%
-    المستوى 15%
-    """
-
-    try:
-        gpa = float(student_gpa)
-    except (ValueError, TypeError):
-        gpa = 0
-
-    student_major = normalize_text(student_major)
-    student_lang = normalize_text(student_lang)
-    student_level = normalize_text(student_level)
-
     recommendations = []
 
     for opp in Opportunity.objects.all():
-
-        reasons = []
-        missing = []
-
-        # -------------------------
-        # 1. التخصص
-        # -------------------------
 
         major_score = calculate_major_match(
             student_major,
             opp.target_major
         )
 
-        if major_score == 100:
-            reasons.append("التخصص مناسب ✓")
-        elif major_score >= 60:
-            reasons.append("التخصص قريب من المجال المطلوب ✓")
-        else:
-            missing.append("التخصص غير مطابق ⚠")
-
-        # -------------------------
-        # 2. المعدل
-        # -------------------------
-
-        if opp.min_gpa and opp.min_gpa > 0:
-
-            if gpa >= opp.min_gpa:
-                gpa_score = 100
-                reasons.append(
-                    f"المعدل مناسب ✓ (المطلوب {opp.min_gpa})"
-                )
-            else:
-                gpa_score = 0
-                missing.append(
-                    f"المعدل المطلوب {opp.min_gpa}"
-                )
-
-        else:
-            gpa_score = 100
-            reasons.append("لا يوجد حد أدنى للمعدل ✓")
-
-        # -------------------------
-        # 3. اللغة
-        # -------------------------
+        gpa_score = calculate_gpa_match(
+            student_gpa,
+            opp.min_gpa
+        )
 
         language_score = calculate_language_match(
             student_lang,
             opp.required_language
         )
 
-        if language_score == 100:
-            reasons.append("اللغة مناسبة ✓")
-        else:
-            if opp.required_language:
-                missing.append(
-                    f"تحتاج إلى: {opp.required_language}"
-                )
+        target_level = getattr(opp, "target_level", "all")
 
-        # -------------------------
-        # 4. المستوى
-        # -------------------------
-
-        # حاليًا لا يوجد حقل مستوى في Opportunity،
-        # لذلك نعطيه وزنًا محايدًا.
-        level_score = 100
-
-        # -------------------------
-        # النتيجة النهائية
-        # -------------------------
+        level_score = calculate_level_match(
+            student_level,
+            target_level
+        )
 
         final_score = round(
-            (
-                major_score * 0.40
-                + gpa_score * 0.30
-                + language_score * 0.15
-                + level_score * 0.15
-            )
+            major_score * WEIGHTS["major"]
+            + gpa_score * WEIGHTS["gpa"]
+            + language_score * WEIGHTS["language"]
+            + level_score * WEIGHTS["level"]
         )
+
+        reasons = []
+        missing = []
+
+        if major_score == 100:
+            reasons.append("تخصصك متوافق مع التخصصات المطلوبة.")
+        else:
+            missing.append("التخصص غير متوافق بشكل كافٍ.")
+
+        if gpa_score == 100:
+            reasons.append("معدلك يحقق الحد الأدنى المطلوب.")
+        else:
+            missing.append(
+                f"معدلك أقل من الحد المطلوب ({opp.min_gpa})."
+            )
+
+        if language_score == 100:
+            reasons.append("متطلبات اللغة متوافقة.")
+        else:
+            missing.append(
+                f"تحقق من متطلبات اللغة: {opp.required_language}."
+            )
+
+        if level_score == 100:
+            reasons.append("المستوى الدراسي مناسب للفرصة.")
+        else:
+            missing.append("المستوى الدراسي غير متوافق.")
 
         recommendations.append({
             "id": opp.id,
             "title": opp.title,
             "type": opp.get_opp_type_display(),
             "description": opp.description,
-            "provider": opp.provider,
-            "country": opp.country,
-            "deadline": opp.deadline,
-            "official_link": opp.official_link,
-            "application_link": opp.application_link,
+            "provider": opp.provider or "",
+            "country": opp.country or "",
+            "deadline": (
+                opp.deadline.isoformat()
+                if opp.deadline else None
+            ),
+            "official_link": opp.official_link or "",
+            "application_link": opp.application_link or "",
             "match": f"{final_score}%",
             "score_int": final_score,
             "reasons": reasons,
@@ -206,6 +216,6 @@ def get_recommendations(
 
     return sorted(
         recommendations,
-        key=lambda x: x["score_int"],
+        key=lambda item: item["score_int"],
         reverse=True
     )
