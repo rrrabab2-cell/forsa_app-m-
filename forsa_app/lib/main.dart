@@ -1,5 +1,7 @@
 
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 void main() {
   runApp(const MyApp());
@@ -8,6 +10,9 @@ void main() {
 const Color gold = Color(0xFFFFA51F);
 const Color darkBrown = Color(0xFF713600);
 const Color cream = Color(0xFFFFF7EC);
+
+// سنضع رابط الموقع الحقيقي بعد الاستضافة.
+const String apiBaseUrl = 'https://YOUR-DJANGO-DOMAIN/api';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -43,9 +48,14 @@ class _HomePageState extends State<HomePage> {
   final TextEditingController majorController = TextEditingController();
   final TextEditingController gpaController = TextEditingController();
 
-  String resultMessage = '';
+  String selectedLanguage = 'انجليزية';
+  String selectedLevel = 'bachelor';
+
   bool isLoading = false;
   int selectedIndex = 0;
+
+  List<dynamic> recommendations = [];
+  String apiError = '';
 
   @override
   void dispose() {
@@ -55,97 +65,226 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
+  // =====================================
+  // نموذج المطابقة الذكية
+  // =====================================
+
   void showMatchForm() {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: const BoxDecoration(
-              color: cream,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(28),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, updateSheet) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
               ),
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'المطابقة الذكية ✨',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 23,
-                      fontWeight: FontWeight.bold,
-                      color: darkBrown,
-                    ),
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight:
+                      MediaQuery.of(context).size.height * 0.88,
+                ),
+                padding: const EdgeInsets.all(22),
+                decoration: const BoxDecoration(
+                  color: cream,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(28),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'أدخلي بياناتك لنبحث عن الفرص المناسبة لك',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 22),
-                  buildInput(nameController, 'الاسم الكامل', Icons.person),
-                  const SizedBox(height: 14),
-                  buildInput(majorController, 'التخصص الدراسي', Icons.school),
-                  const SizedBox(height: 14),
-                  buildInput(
-                    gpaController,
-                    'المعدل الدراسي',
-                    Icons.grade,
-                    number: true,
-                  ),
-                  const SizedBox(height: 22),
-                  ElevatedButton(
-                    onPressed: isLoading ? null : searchOpportunities,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: gold,
-                      foregroundColor: darkBrown,
-                      padding: const EdgeInsets.all(16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'المطابقة الذكية ✨',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.bold,
+                          color: darkBrown,
+                        ),
                       ),
-                    ),
-                    child: isLoading
-                        ? const CircularProgressIndicator()
-                        : const Text(
-                            'ابحث عن فرصي',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 17,
+
+                      const SizedBox(height: 8),
+
+                      const Text(
+                        'أدخلي بياناتك لنبحث عن الفرص المناسبة لك',
+                        textAlign: TextAlign.center,
+                      ),
+
+                      const SizedBox(height: 22),
+
+                      buildInput(
+                        nameController,
+                        'الاسم الكامل',
+                        Icons.person,
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      buildInput(
+                        majorController,
+                        'التخصص الدراسي',
+                        Icons.school,
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      buildInput(
+                        gpaController,
+                        'المعدل الدراسي',
+                        Icons.grade,
+                        number: true,
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      buildDropdown(
+                        label: 'اللغة التي تجيدينها',
+                        icon: Icons.language,
+                        value: selectedLanguage,
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'انجليزية',
+                            child: Text('الإنجليزية'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'عربية',
+                            child: Text('العربية'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'فرنسية',
+                            child: Text('الفرنسية'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'انجليزية,عربية',
+                            child: Text('الإنجليزية والعربية'),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            updateSheet(() {
+                              selectedLanguage = value;
+                            });
+                          }
+                        },
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      buildDropdown(
+                        label: 'المستوى الدراسي',
+                        icon: Icons.school_outlined,
+                        value: selectedLevel,
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'bachelor',
+                            child: Text('بكالوريوس'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'master',
+                            child: Text('ماجستير'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'phd',
+                            child: Text('دكتوراه'),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            updateSheet(() {
+                              selectedLevel = value;
+                            });
+                          }
+                        },
+                      ),
+
+                      const SizedBox(height: 22),
+
+                      ElevatedButton(
+                        onPressed: isLoading
+                            ? null
+                            : () => searchOpportunities(updateSheet),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: gold,
+                          foregroundColor: darkBrown,
+                          padding: const EdgeInsets.all(16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 3,
+                                ),
+                              )
+                            : const Text(
+                                'ابحث عن فرصي',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 17,
+                                ),
+                              ),
+                      ),
+
+                      if (apiError.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade50,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(
+                            apiError,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.red,
                             ),
                           ),
+                        ),
+                      ],
+
+                      if (recommendations.isNotEmpty) ...[
+                        const SizedBox(height: 22),
+
+                        const Text(
+                          'الفرص المناسبة لك 🎓',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: darkBrown,
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        ...recommendations.map(
+                          (item) => opportunityCard(
+                            Map<String, dynamic>.from(item),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                  if (resultMessage.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Text(
-                        resultMessage,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 16),
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
   }
+
+  // =====================================
+  // حقول الإدخال
+  // =====================================
 
   Widget buildInput(
     TextEditingController controller,
@@ -155,8 +294,9 @@ class _HomePageState extends State<HomePage> {
   }) {
     return TextField(
       controller: controller,
-      keyboardType:
-          number ? TextInputType.number : TextInputType.text,
+      keyboardType: number
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : TextInputType.text,
       textDirection: TextDirection.rtl,
       decoration: InputDecoration(
         labelText: label,
@@ -171,45 +311,244 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void searchOpportunities() {
-    if (majorController.text.trim().isEmpty ||
-        gpaController.text.trim().isEmpty) {
-      setState(() {
-        resultMessage = 'يرجى إدخال التخصص والمعدل أولاً.';
+  // =====================================
+  // القوائم المنسدلة
+  // =====================================
+
+  Widget buildDropdown({
+    required String label,
+    required IconData icon,
+    required String value,
+    required List<DropdownMenuItem<String>> items,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return DropdownButtonFormField<String>(
+      value: value,
+      items: items,
+      onChanged: onChanged,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, color: gold),
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+  // =====================================
+  // الاتصال بخادم Django
+  // =====================================
+
+  Future<void> searchOpportunities(
+    StateSetter updateSheet,
+  ) async {
+    final name = nameController.text.trim();
+    final major = majorController.text.trim();
+    final gpaText = gpaController.text.trim();
+
+    if (major.isEmpty || gpaText.isEmpty) {
+      updateSheet(() {
+        apiError = 'يرجى إدخال التخصص والمعدل الدراسي.';
+        recommendations = [];
       });
       return;
     }
 
-    setState(() {
-      isLoading = true;
-      resultMessage = '';
-    });
+    final gpa = double.tryParse(gpaText);
 
-    Future.delayed(const Duration(seconds: 1), () {
-      if (!mounted) return;
-
-      final major = majorController.text.trim().toLowerCase();
-
-      setState(() {
-        isLoading = false;
-
-        if (major.contains('نظم') || major.contains('is')) {
-          resultMessage =
-              '🎓 منحة تقنية المعلومات\n'
-              'نسبة التوافق التجريبية: 100%\n'
-              'التخصص مناسب ✓';
-        } else if (major.contains('طب')) {
-          resultMessage =
-              '🎓 منحة الطب\n'
-              'نسبة التوافق التجريبية: 95%\n'
-              'التخصص مناسب ✓';
-        } else {
-          resultMessage =
-              'لم نجد فرصة مطابقة في بيانات التجربة الحالية.';
-        }
+    if (gpa == null || gpa < 0) {
+      updateSheet(() {
+        apiError = 'يرجى إدخال معدل دراسي صحيح.';
+        recommendations = [];
       });
+      return;
+    }
+
+    updateSheet(() {
+      isLoading = true;
+      apiError = '';
+      recommendations = [];
     });
+
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$apiBaseUrl/match/'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode({
+              'name': name,
+              'major': major,
+              'gpa': gpa,
+              'language': selectedLanguage,
+              'level': selectedLevel,
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
+
+      final decoded = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        final data = Map<String, dynamic>.from(decoded);
+
+        final results = data['recommendations'] as List? ?? [];
+
+        updateSheet(() {
+          recommendations = results;
+          apiError = results.isEmpty
+              ? 'لم نعثر على فرص في قاعدة البيانات حاليًا.'
+              : '';
+          isLoading = false;
+        });
+      } else {
+        final message = decoded is Map
+            ? decoded['message']?.toString()
+            : null;
+
+        updateSheet(() {
+          apiError = message ?? 'حدث خطأ أثناء طلب النتائج.';
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      updateSheet(() {
+        apiError =
+            'تعذر الاتصال بالخادم. تأكدي من استضافة الموقع ورابط API.';
+        isLoading = false;
+      });
+    }
   }
+
+  // =====================================
+  // بطاقة نتيجة الفرصة
+  // =====================================
+
+  Widget opportunityCard(Map<String, dynamic> item) {
+    final reasons = List<String>.from(item['reasons'] ?? []);
+    final missing = List<String>.from(item['missing'] ?? []);
+
+    final score = item['match']?.toString() ?? '0%';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 13),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: gold.withOpacity(0.08),
+            blurRadius: 10,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.school,
+                color: gold,
+                size: 28,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  item['title']?.toString() ?? 'فرصة بدون اسم',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                    color: darkBrown,
+                  ),
+                ),
+              ),
+              Text(
+                score,
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          Text(
+            item['type']?.toString() ?? '',
+            style: const TextStyle(color: Colors.black54),
+          ),
+
+          if ((item['provider'] ?? '').toString().isNotEmpty)
+            Text('الجهة: ${item['provider']}'),
+
+          if ((item['country'] ?? '').toString().isNotEmpty)
+            Text('الدولة: ${item['country']}'),
+
+          const SizedBox(height: 8),
+
+          Text(
+            item['description']?.toString() ?? '',
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+          ),
+
+          if (reasons.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            const Text(
+              'أسباب الترشيح:',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            ...reasons.map(
+              (reason) => Text(
+                '✓ $reason',
+                style: const TextStyle(color: Colors.green),
+              ),
+            ),
+          ],
+
+          if (missing.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            const Text(
+              'متطلبات تحتاجين إلى استيفائها:',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            ...missing.map(
+              (item) => Text(
+                '• $item',
+                style: const TextStyle(color: Colors.deepOrange),
+              ),
+            ),
+          ],
+
+          if (item['deadline'] != null) ...[
+            const SizedBox(height: 8),
+            Text('آخر موعد: ${item['deadline']}'),
+          ],
+
+          if ((item['official_link'] ?? '').toString().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'يوجد رابط للمصدر الرسمي لهذه الفرصة.',
+              style: TextStyle(color: Colors.blue),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // =====================================
+  // الخدمات
+  // =====================================
 
   void openService(String title) {
     if (title == 'مطابقة ذكية') {
@@ -217,7 +556,7 @@ class _HomePageState extends State<HomePage> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('قسم $title - سيتم تفعيله لاحقاً'),
+          content: Text('قسم $title لم يتم ربطه بعد.'),
           backgroundColor: darkBrown,
         ),
       );
@@ -249,6 +588,7 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
               width: 65,
@@ -288,6 +628,10 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // =====================================
+  // الواجهة الرئيسية
+  // =====================================
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
@@ -304,7 +648,15 @@ class _HomePageState extends State<HomePage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'الإشعارات ستتوفر لاحقًا.',
+                            ),
+                          ),
+                        );
+                      },
                       icon: const Icon(
                         Icons.notifications_none,
                         color: gold,
