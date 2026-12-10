@@ -11,8 +11,8 @@ const Color gold = Color(0xFFFFA51F);
 const Color darkBrown = Color(0xFF713600);
 const Color cream = Color(0xFFFFF7EC);
 
-// سنضع رابط الموقع الحقيقي بعد الاستضافة.
-const String apiBaseUrl = 'https://YOUR-DJANGO-DOMAIN/api';
+// رابط Django المستضاف على Render
+const String apiBaseUrl = 'https://forsa-app-m.onrender.com/api';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -65,10 +65,6 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  // =====================================
-  // نموذج المطابقة الذكية
-  // =====================================
-
   void showMatchForm() {
     showModalBottomSheet(
       context: context,
@@ -83,8 +79,7 @@ class _HomePageState extends State<HomePage> {
               ),
               child: Container(
                 constraints: BoxConstraints(
-                  maxHeight:
-                      MediaQuery.of(context).size.height * 0.88,
+                  maxHeight: MediaQuery.of(context).size.height * 0.88,
                 ),
                 padding: const EdgeInsets.all(22),
                 decoration: const BoxDecoration(
@@ -106,41 +101,31 @@ class _HomePageState extends State<HomePage> {
                           color: darkBrown,
                         ),
                       ),
-
                       const SizedBox(height: 8),
-
                       const Text(
                         'أدخلي بياناتك لنبحث عن الفرص المناسبة لك',
                         textAlign: TextAlign.center,
                       ),
-
                       const SizedBox(height: 22),
-
                       buildInput(
                         nameController,
                         'الاسم الكامل',
                         Icons.person,
                       ),
-
                       const SizedBox(height: 14),
-
                       buildInput(
                         majorController,
                         'التخصص الدراسي',
                         Icons.school,
                       ),
-
                       const SizedBox(height: 14),
-
                       buildInput(
                         gpaController,
                         'المعدل الدراسي',
                         Icons.grade,
                         number: true,
                       ),
-
                       const SizedBox(height: 14),
-
                       buildDropdown(
                         label: 'اللغة التي تجيدينها',
                         icon: Icons.language,
@@ -171,9 +156,7 @@ class _HomePageState extends State<HomePage> {
                           }
                         },
                       ),
-
                       const SizedBox(height: 14),
-
                       buildDropdown(
                         label: 'المستوى الدراسي',
                         icon: Icons.school_outlined,
@@ -200,9 +183,7 @@ class _HomePageState extends State<HomePage> {
                           }
                         },
                       ),
-
                       const SizedBox(height: 22),
-
                       ElevatedButton(
                         onPressed: isLoading
                             ? null
@@ -231,7 +212,6 @@ class _HomePageState extends State<HomePage> {
                                 ),
                               ),
                       ),
-
                       if (apiError.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         Container(
@@ -243,16 +223,12 @@ class _HomePageState extends State<HomePage> {
                           child: Text(
                             apiError,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.red,
-                            ),
+                            style: const TextStyle(color: Colors.red),
                           ),
                         ),
                       ],
-
                       if (recommendations.isNotEmpty) ...[
                         const SizedBox(height: 22),
-
                         const Text(
                           'الفرص المناسبة لك 🎓',
                           textAlign: TextAlign.center,
@@ -262,9 +238,7 @@ class _HomePageState extends State<HomePage> {
                             color: darkBrown,
                           ),
                         ),
-
                         const SizedBox(height: 12),
-
                         ...recommendations.map(
                           (item) => opportunityCard(
                             Map<String, dynamic>.from(item),
@@ -281,10 +255,6 @@ class _HomePageState extends State<HomePage> {
       },
     );
   }
-
-  // =====================================
-  // حقول الإدخال
-  // =====================================
 
   Widget buildInput(
     TextEditingController controller,
@@ -311,10 +281,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // =====================================
-  // القوائم المنسدلة
-  // =====================================
-
   Widget buildDropdown({
     required String label,
     required IconData icon,
@@ -339,13 +305,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // =====================================
-  // الاتصال بخادم Django
-  // =====================================
-
-  Future<void> searchOpportunities(
-    StateSetter updateSheet,
-  ) async {
+  Future<void> searchOpportunities(StateSetter updateSheet) async {
     final name = nameController.text.trim();
     final major = majorController.text.trim();
     final gpaText = gpaController.text.trim();
@@ -396,7 +356,6 @@ class _HomePageState extends State<HomePage> {
 
       if (response.statusCode == 200) {
         final data = Map<String, dynamic>.from(decoded);
-
         final results = data['recommendations'] as List? ?? [];
 
         updateSheet(() {
@@ -425,14 +384,9 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  // =====================================
-  // بطاقة نتيجة الفرصة
-  // =====================================
-
   Widget opportunityCard(Map<String, dynamic> item) {
     final reasons = List<String>.from(item['reasons'] ?? []);
     final missing = List<String>.from(item['missing'] ?? []);
-
     final score = item['match']?.toString() ?? '0%';
 
     return Container(
@@ -453,11 +407,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.school,
-                color: gold,
-                size: 28,
-              ),
+              const Icon(Icons.school, color: gold, size: 28),
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
@@ -479,28 +429,21 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
-
           const SizedBox(height: 10),
-
           Text(
             item['type']?.toString() ?? '',
             style: const TextStyle(color: Colors.black54),
           ),
-
           if ((item['provider'] ?? '').toString().isNotEmpty)
             Text('الجهة: ${item['provider']}'),
-
           if ((item['country'] ?? '').toString().isNotEmpty)
             Text('الدولة: ${item['country']}'),
-
           const SizedBox(height: 8),
-
           Text(
             item['description']?.toString() ?? '',
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
           ),
-
           if (reasons.isNotEmpty) ...[
             const SizedBox(height: 12),
             const Text(
@@ -514,7 +457,6 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ],
-
           if (missing.isNotEmpty) ...[
             const SizedBox(height: 10),
             const Text(
@@ -528,12 +470,10 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ],
-
           if (item['deadline'] != null) ...[
             const SizedBox(height: 8),
             Text('آخر موعد: ${item['deadline']}'),
           ],
-
           if ((item['official_link'] ?? '').toString().isNotEmpty) ...[
             const SizedBox(height: 8),
             const Text(
@@ -545,10 +485,6 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
-  // =====================================
-  // الخدمات
-  // =====================================
 
   void openService(String title) {
     if (title == 'مطابقة ذكية') {
@@ -597,11 +533,7 @@ class _HomePageState extends State<HomePage> {
                 color: Color(0xFFFFE2A8),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                color: darkBrown,
-                size: 34,
-              ),
+              child: Icon(icon, color: darkBrown, size: 34),
             ),
             const SizedBox(height: 12),
             Text(
@@ -628,10 +560,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // =====================================
-  // الواجهة الرئيسية
-  // =====================================
-
   @override
   Widget build(BuildContext context) {
     return Directionality(
@@ -643,7 +571,6 @@ class _HomePageState extends State<HomePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -651,9 +578,7 @@ class _HomePageState extends State<HomePage> {
                       onPressed: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text(
-                              'الإشعارات ستتوفر لاحقًا.',
-                            ),
+                            content: Text('الإشعارات ستتوفر لاحقًا.'),
                           ),
                         );
                       },
@@ -690,10 +615,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 22),
-
-                // Welcome card
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
@@ -709,11 +631,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                   child: const Row(
                     children: [
-                      Icon(
-                        Icons.school,
-                        size: 65,
-                        color: gold,
-                      ),
+                      Icon(Icons.school, size: 65, color: gold),
                       SizedBox(width: 14),
                       Expanded(
                         child: Column(
@@ -738,10 +656,7 @@ class _HomePageState extends State<HomePage> {
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 20),
-
-                // Smart matching banner
                 InkWell(
                   onTap: showMatchForm,
                   borderRadius: BorderRadius.circular(22),
@@ -777,9 +692,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 25),
-
                 const Text(
                   'اكتشف خدمات فرصة',
                   textAlign: TextAlign.center,
@@ -789,10 +702,7 @@ class _HomePageState extends State<HomePage> {
                     color: darkBrown,
                   ),
                 ),
-
                 const SizedBox(height: 18),
-
-                // Services grid
                 GridView.count(
                   crossAxisCount: 2,
                   shrinkWrap: true,
@@ -853,9 +763,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 20),
-
                 const Text(
                   'FORSA AI - فرصتك تبدأ هنا ✨',
                   textAlign: TextAlign.center,
@@ -868,8 +776,6 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ),
-
-        // Bottom navigation
         bottomNavigationBar: NavigationBar(
           backgroundColor: Colors.white,
           indicatorColor: const Color(0xFFFFE2A8),
